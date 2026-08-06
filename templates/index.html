@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGRIS // QUANTUM AI HUD</title>
+    <!-- GOOGLE FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- INTERACTIVE CANVAS PARTICLE MATRIX -->
+    <canvas id="particle-canvas"></canvas>
+    
+    <!-- CRT SCANLINE OVERLAY -->
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+
+    <!-- MAIN HUD WRAPPER -->
+    <div class="hud-container">
+        
+        <!-- HEADER HUD BAR -->
+        <header class="hud-header">
+            <div class="header-left">
+                <div class="stark-logo">
+                    <div class="logo-hexagon">
+                        <span class="logo-inner">I</span>
+                    </div>
+                </div>
+                <div class="system-title">
+                    <h1>IGRIS</h1>
+                    <span class="system-sub">QUANTUM NEURAL AI ASSISTANT</span>
+                </div>
+            </div>
+
+            <!-- TELEMETRY BADGES -->
+            <div class="header-right">
+                <div class="hud-badge">
+                    <span class="badge-dot dot-cyan"></span>
+                    <span class="badge-title">JAVA SERVER</span>
+                    <span class="badge-value cyan-glow" id="ollama-val">ONLINE</span>
+                </div>
+                <div class="hud-badge">
+                    <span class="badge-dot dot-blue"></span>
+                    <span class="badge-title">MODEL</span>
+                    <span class="badge-value" id="model-val">LLAMA 3.2</span>
+                </div>
+                <div class="hud-badge">
+                    <span class="badge-dot dot-green"></span>
+                    <span class="badge-title">AUDIO ENGINE</span>
+                    <span class="badge-value green-glow">SILENT BG TTS</span>
+                </div>
+                <div class="hud-badge clock-badge">
+                    <span class="clock-icon">🕒</span>
+                    <span id="digital-clock">00:00:00</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 3-COLUMN MAIN HUD BODY -->
+        <main class="hud-body">
+            
+            <!-- LEFT PANEL: ARC REACTOR & TELEMETRY GAUGES -->
+            <aside class="hud-panel left-panel">
+                
+                <!-- ARC REACTOR CARD -->
+                <div class="cyber-card arc-card">
+                    <div class="card-corner corner-tl"></div>
+                    <div class="card-corner corner-tr"></div>
+                    <div class="card-corner corner-bl"></div>
+                    <div class="card-corner corner-br"></div>
+
+                    <div class="card-title-bar">
+                        <span class="icon">⚛</span>
+                        <h2>QUANTUM ARC CORE</h2>
+                        <span class="hud-state-pill" id="system-state-badge">STANDBY</span>
+                    </div>
+
+                    <!-- 3D HOLOGRAPHIC ARC REACTOR -->
+                    <div class="arc-container">
+                        <div class="arc-reactor-3d" id="arc-reactor">
+                            <div class="outer-degree-ring"></div>
+                            <div class="ring-tick-ring"></div>
+                            <div class="ring-counter-1"></div>
+                            <div class="ring-counter-2"></div>
+                            <div class="ring-pulse"></div>
+                            <div class="core-plasma"></div>
+                            <div class="core-symbol-wrap">
+                                <div class="core-icon">⚡</div>
+                                <span class="core-label">IGRIS</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SPECTRUM BARS CANVAS -->
+                    <div class="spectrum-container">
+                        <canvas id="spectrum-canvas" width="300" height="40"></canvas>
+                    </div>
+
+                    <!-- TELEMETRY GAUGES -->
+                    <div class="telemetry-grid">
+                        <div class="tele-box">
+                            <span class="tele-label">NEURAL LOAD</span>
+                            <div class="tele-bar-wrap">
+                                <div class="tele-bar-fill" id="neural-bar" style="width: 24%;"></div>
+                            </div>
+                            <span class="tele-num" id="neural-val">24%</span>
+                        </div>
+                        <div class="tele-box">
+                            <span class="tele-label">SPEECH SYNTH</span>
+                            <div class="tele-bar-wrap">
+                                <div class="tele-bar-fill green" id="tts-bar" style="width: 100%;"></div>
+                            </div>
+                            <span class="tele-num highlight-green">ACTIVE</span>
+                        </div>
+                        <div class="tele-box">
+                            <span class="tele-label">BACKEND</span>
+                            <div class="tele-bar-wrap">
+                                <div class="tele-bar-fill blue" id="latency-bar" style="width: 100%;"></div>
+                            </div>
+                            <span class="tele-num highlight-cyan">100% JAVA</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SYSTEM CONTROLS CARD -->
+                <div class="cyber-card">
+                    <div class="card-title-bar">
+                        <span class="icon">⚙</span>
+                        <h2>VOICE & AUDIO SETTINGS</h2>
+                    </div>
+                    <div class="settings-list">
+                        <div class="setting-item">
+                            <span>Background Audio Mode</span>
+                            <span class="setting-badge cyan">SILENT (NO POPUP)</span>
+                        </div>
+                        <div class="setting-item">
+                            <span>TTS Voice Model</span>
+                            <span class="setting-badge">hi-IN-MadhurNeural</span>
+                        </div>
+                        <div class="setting-item">
+                            <span>STT Voice Engine</span>
+                            <span class="setting-badge green">Vosk Speech Rec</span>
+                        </div>
+                    </div>
+                </div>
+
+            </aside>
+
+            <!-- CENTER PANEL: LIVE CONSOLE FEED & MIC CONTROLLER -->
+            <section class="hud-panel center-panel">
+                <div class="cyber-card console-card">
+                    
+                    <div class="card-title-bar">
+                        <div class="title-with-pulse">
+                            <span class="pulse-indicator"></span>
+                            <h2>LIVE NEURAL CONVERSATION STREAM</h2>
+                        </div>
+                        <button class="hud-btn-sm" onclick="clearChat()">CLEAR TERMINAL</button>
+                    </div>
+
+                    <!-- CHAT CONSOLE LOG -->
+                    <div class="chat-feed" id="chat-feed">
+                        <div class="chat-bubble assistant">
+                            <div class="bubble-header">
+                                <span class="speaker-name">IGRIS</span>
+                                <span class="bubble-tag">SYSTEM INITIALIZED</span>
+                            </div>
+                            <div class="bubble-body">
+                                Good day, Boss! IGRIS is online and operational. Background speech synthesis is active with zero popups. Speak via the mic controller or type your command below.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INTERACTIVE INPUT CONTROL BAR -->
+                    <div class="input-controller-wrapper">
+                        <div class="input-controller">
+                            <!-- MIC BUTTON -->
+                            <button class="mic-hud-btn" id="mic-btn" onclick="toggleVoiceInput()" title="Activate Vosk Voice Control">
+                                <div class="mic-ring-pulse"></div>
+                                <svg class="mic-svg" viewBox="0 0 24 24">
+                                    <path fill="currentColor" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"/>
+                                </svg>
+                            </button>
+
+                            <!-- TEXT INPUT -->
+                            <div class="input-field-container">
+                                <span class="prompt-symbol">&gt;_</span>
+                                <input type="text" id="user-input" class="hud-text-input" placeholder="Execute command or ask Igris anything..." onkeypress="handleKeyPress(event)">
+                            </div>
+
+                            <!-- SEND BUTTON -->
+                            <button class="send-hud-btn" onclick="submitMessage()">
+                                <span>EXECUTE</span>
+                                <div class="btn-glow-aura"></div>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: CATEGORIZED QUICK COMMAND HUB -->
+            <aside class="hud-panel right-panel">
+                
+                <!-- COMMAND HUB CARD -->
+                <div class="cyber-card hub-card">
+                    <div class="card-title-bar">
+                        <span class="icon">🚀</span>
+                        <h2>COMMAND CONTROL HUB</h2>
+                    </div>
+
+                    <!-- APPS COMMANDS -->
+                    <div class="command-group">
+                        <span class="group-title">SYSTEM APPLICATIONS</span>
+                        <div class="cmd-buttons-grid">
+                            <button class="cmd-btn" onclick="sendQuickCommand('open chrome')">
+                                <span class="cmd-icon">🌐</span>
+                                <span class="cmd-text">Google Chrome</span>
+                            </button>
+                            <button class="cmd-btn" onclick="sendQuickCommand('open notepad')">
+                                <span class="cmd-icon">📝</span>
+                                <span class="cmd-text">Notepad</span>
+                            </button>
+                            <button class="cmd-btn" onclick="sendQuickCommand('open calculator')">
+                                <span class="cmd-icon">🧮</span>
+                                <span class="cmd-text">Calculator</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- MEDIA & WEB SEARCH -->
+                    <div class="command-group">
+                        <span class="group-title">MEDIA & INTERNET SEARCH</span>
+                        <div class="cmd-buttons-grid">
+                            <button class="cmd-btn" onclick="sendQuickCommand('youtube trending songs')">
+                                <span class="cmd-icon">▶</span>
+                                <span class="cmd-text">YouTube Music</span>
+                            </button>
+                            <button class="cmd-btn" onclick="sendQuickCommand('search latest AI news')">
+                                <span class="cmd-icon">🔍</span>
+                                <span class="cmd-text">Google Search</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SYSTEM INFO & CONTROLS -->
+                    <div class="command-group">
+                        <span class="group-title">SYSTEM DIAGNOSTICS</span>
+                        <div class="cmd-buttons-grid">
+                            <button class="cmd-btn" onclick="sendQuickCommand('what is the time')">
+                                <span class="cmd-icon">⏰</span>
+                                <span class="cmd-text">Check Time</span>
+                            </button>
+                            <button class="cmd-btn" onclick="sendQuickCommand('what is today date')">
+                                <span class="cmd-icon">📅</span>
+                                <span class="cmd-text">Check Date</span>
+                            </button>
+                            <button class="cmd-btn" onclick="sendQuickCommand('who are you')">
+                                <span class="cmd-icon">🤖</span>
+                                <span class="cmd-text">Igris Info</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- PRESET PROMPTS -->
+                    <div class="command-group">
+                        <span class="group-title">AI PROMPTS</span>
+                        <div class="cmd-buttons-grid">
+                            <button class="cmd-btn prompt-preset" onclick="sendQuickCommand('Ek accha Hindi joke sunao')">
+                                <span class="cmd-icon">😄</span>
+                                <span class="cmd-text">Tell Joke (Hindi)</span>
+                            </button>
+                            <button class="cmd-btn prompt-preset" onclick="sendQuickCommand('Give me a motivational quote')">
+                                <span class="cmd-icon">💡</span>
+                                <span class="cmd-text">Motivation</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </aside>
+
+        </main>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

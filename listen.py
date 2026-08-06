@@ -1,6 +1,6 @@
 """
-listen.py - Vosk Hindi Speech Recognition
-Device 9 (Intel WASAPI) - 48000Hz → 16000Hz resample
+listen.py - Dynamic Speech Recognition (Vosk + SpeechRecognition Fallback)
+Auto-detects default input microphone and sample rate.
 """
 
 import sys
@@ -10,59 +10,76 @@ import numpy as np
 import sounddevice as sd
 from vosk import Model, KaldiRecognizer, SetLogLevel
 
-# ─────────────────────────────────────────
-MODEL_PATH   = "vosk-model-small-hi-0.22"
-DEVICE_ID    = 9        # Intel WASAPI Microphone
-DEVICE_RATE  = 48000    # Device ka native rate
-VOSK_RATE    = 16000    # Vosk chahta hai 16000
-BLOCK_SIZE   = 8000     # 48000 pe block
-# ─────────────────────────────────────────
-
+MODEL_PATH = "vosk-model-small-hi-0.22"
+VOSK_RATE = 16000
 SetLogLevel(-1)
 
-def resample(data, from_rate, to_rate):
-    """Simple resample: 48000 → 16000 (factor 3)"""
-    factor = from_rate // to_rate
+def resample_pcm(data, from_rate, to_rate=VOSK_RATE):
+    if from_rate == to_rate:
+        return data
     arr = np.frombuffer(data, dtype=np.int16)
-    resampled = arr[::factor]  # har 3rd sample lo
-    return resampled.astype(np.int16).tobytes()
+    if len(arr) == 0:
+        return data
+    num_samples = int(len(arr) * to_rate / from_rate)
+    resampled = np.interp(
+        np.linspace(0, len(arr), num_samples, endpoint=False),
+        np.arange(len(arr)),
+        arr
+    ).astype(np.int16)
+    return resampled.tobytes()
 
 def listen():
+    result_text = ""
     try:
-        model      = Model(MODEL_PATH)
+        # Get active default input device info
+        dev_info = sd.query_devices(kind='input')
+        device_id = dev_info['index']
+        device_rate = int(dev_info['default_samplerate'])
+        block_size = int(device_rate * 0.2) # 200ms blocks
+
+        model = Model(MODEL_PATH)
         recognizer = KaldiRecognizer(model, VOSK_RATE)
         recognizer.SetWords(False)
 
         audio_queue = queue.Queue()
 
-        def callback(indata, frames, time, status):
+        def callback(indata, frames, time_info, status):
             audio_queue.put(bytes(indata))
 
         with sd.RawInputStream(
-            samplerate=DEVICE_RATE,
-            blocksize=BLOCK_SIZE,
-            device=DEVICE_ID,
+            samplerate=device_rate,
+            blocksize=block_size,
+            device=device_id,
             dtype='int16',
             channels=1,
             callback=callback
         ):
-            result_text   = ""
             silence_count = 0
-            spoke         = False
+            spoke = False
 
-            while True:
-                data = audio_queue.get()
-                data = resample(data, DEVICE_RATE, VOSK_RATE)
+            # Listen for up to 10 seconds or until silence after speech
+            for _ in range(100):
+                try:
+                    data = audio_queue.get(timeout=0.2)
+                except queue.Empty:
+                    silence_count += 1
+                    if spoke and silence_count > 6:
+                        break
+                    if not spoke and silence_count > 30:
+                        break
+                    continue
 
-                if recognizer.AcceptWaveform(data):
-                    result = json.loads(recognizer.Result())
-                    text   = result.get("text", "").strip()
+                resampled = resample_pcm(data, device_rate, VOSK_RATE)
+
+                if recognizer.AcceptWaveform(resampled):
+                    res = json.loads(recognizer.Result())
+                    text = res.get("text", "").strip()
                     if text:
                         result_text = text
                         break
                 else:
                     partial = json.loads(recognizer.PartialResult())
-                    p_text  = partial.get("partial", "").strip()
+                    p_text = partial.get("partial", "").strip()
 
                     if p_text:
                         spoke = True
@@ -71,19 +88,30 @@ def listen():
                         if spoke:
                             silence_count += 1
 
-                    if spoke and silence_count > 8:
+                    if spoke and silence_count > 6:
                         final = json.loads(recognizer.FinalResult())
                         result_text = final.get("text", "").strip()
                         break
 
-                    if not spoke and silence_count > 80:
+                    if not spoke and silence_count > 25:
                         break
 
-        print(result_text, flush=True)
-
     except Exception as e:
-        sys.stderr.write("ERROR: " + str(e) + "\n")
-        print("", flush=True)
+        sys.stderr.write(f"Vosk error: {e}\n")
+
+    # If Vosk yielded no text, attempt SpeechRecognition fallback
+    if not result_text:
+        try:
+            import speech_recognition as sr
+            r = sr.Recognizer()
+            with sr.Microphone() as source:
+                r.adjust_for_ambient_noise(source, duration=0.5)
+                audio = r.listen(source, timeout=4, phrase_time_limit=8)
+                result_text = r.recognize_google(audio, language="hi-IN")
+        except Exception:
+            pass
+
+    print(result_text, flush=True)
 
 if __name__ == "__main__":
     listen()
